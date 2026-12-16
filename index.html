@@ -1,0 +1,1205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Muse Private</title>
+  <meta name="theme-color" content="#020617" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Muse Private" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/png" href="icon-192.png" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <style>
+    :root {
+      --bg: #020617;
+      --panel: #0f172a;
+      --border: #1e293b;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #10b981;
+      --amber-bg: rgba(120, 53, 15, 0.35);
+      --amber-border: rgba(217, 119, 6, 0.55);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      height: 100vh;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    button, input, select { font-family: inherit; color: inherit; }
+    button { cursor: pointer; border: none; }
+    a { color: #34d399; }
+    .hidden { display: none !important; }
+
+    .topbar {
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+    .brand { display: flex; flex-direction: column; }
+    .brand h1 { font-size: 18px; font-weight: 700; color: #34d399; }
+    .brand span { font-size: 11px; color: var(--muted); }
+    .top-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+    .btn-sm {
+      background: #1e293b;
+      border: 1px solid #334155;
+      padding: 7px 11px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .approvals {
+      background: var(--amber-bg);
+      border-bottom: 1px solid var(--amber-border);
+      padding: 10px 14px;
+      max-height: 230px;
+      overflow-y: auto;
+      display: none;
+      flex-shrink: 0;
+    }
+    .approvals.show { display: block; }
+    .approvals-title { font-size: 11px; font-weight: 700; text-transform: uppercase; color: #fcd34d; margin-bottom: 8px; }
+    .approval-card {
+      background: var(--panel);
+      border: 1px solid var(--amber-border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 13px;
+    }
+    .approval-meta { font-size: 12px; color: var(--muted); line-height: 1.45; }
+    .approval-btns { display: flex; gap: 8px; }
+    .btn-approve { background: var(--accent); color: #fff; padding: 7px 14px; border-radius: 8px; font-size: 12px; font-weight: 600; flex: 1; }
+    .btn-reject { background: #334155; color: #fff; padding: 7px 14px; border-radius: 8px; font-size: 12px; font-weight: 600; flex: 1; }
+
+    .chat-feed {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      -webkit-overflow-scrolling: touch;
+    }
+    .msg-row { display: flex; }
+    .msg-row.user { justify-content: flex-end; }
+    .msg-row.assistant { justify-content: flex-start; }
+    .bubble {
+      max-width: 88%;
+      padding: 12px 14px;
+      border-radius: 16px;
+      font-size: 14px;
+      line-height: 1.45;
+      word-wrap: break-word;
+    }
+    .msg-row.user .bubble { background: var(--accent); color: #fff; border-bottom-right-radius: 4px; }
+    .msg-row.assistant .bubble { background: var(--panel); border: 1px solid var(--border); border-bottom-left-radius: 4px; }
+    .sender { font-size: 12px; font-weight: 700; color: #34d399; margin-bottom: 4px; }
+    .tool-row { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 6px; }
+    .tool-badge {
+      font-size: 10px;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: rgba(16, 185, 129, 0.14);
+      color: #6ee7b7;
+      border: 1px solid rgba(16, 185, 129, 0.35);
+    }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+    .chip { background: #1e293b; border: 1px solid #334155; padding: 7px 11px; border-radius: 10px; font-size: 12px; }
+
+    .media-msg {
+      margin-bottom: 8px;
+      border-radius: 10px;
+      overflow: hidden;
+      background: rgba(2, 6, 23, 0.45);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+    .media-msg img, .media-msg video { display: block; max-width: 100%; max-height: 240px; object-fit: contain; margin: 0 auto; }
+    .media-caption { font-size: 11px; padding: 6px 8px; display: flex; justify-content: space-between; align-items: center; gap: 8px; opacity: 0.92; }
+    .dl-link { background: #1e293b; border: 1px solid #334155; color: #34d399; text-decoration: none; padding: 3px 8px; border-radius: 6px; font-size: 11px; font-weight: 600; flex-shrink: 0; }
+
+    .upload-preview {
+      background: var(--panel);
+      border-top: 1px solid var(--border);
+      padding: 8px 12px;
+      display: none;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+    .upload-preview.show { display: flex; }
+    .upload-thumb { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; background: #020617; border: 1px solid #334155; flex-shrink: 0; }
+    .upload-info { flex: 1; min-width: 0; }
+    .upload-name { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .upload-sub { font-size: 11px; color: var(--muted); }
+    .upload-remove { background: #334155; color: #fff; width: 28px; height: 28px; border-radius: 8px; font-size: 15px; font-weight: 700; }
+
+    .progress-bar-wrap {
+      background: var(--panel);
+      border-top: 1px solid var(--border);
+      padding: 8px 14px;
+      display: none;
+      flex-direction: column;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+    .progress-bar-wrap.show { display: flex; }
+    .progress-track { height: 6px; background: #1e293b; border-radius: 99px; overflow: hidden; }
+    .progress-fill { height: 100%; width: 0%; background: var(--accent); transition: width 0.2s ease; }
+
+    .input-bar {
+      background: var(--panel);
+      border-top: 1px solid var(--border);
+      padding: 10px 12px;
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-shrink: 0;
+    }
+    .attach-btn {
+      background: #1e293b;
+      border: 1px solid #334155;
+      color: var(--text);
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      font-size: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .input-bar input[type="text"] {
+      flex: 1;
+      min-width: 0;
+      background: var(--bg);
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 11px 14px;
+      font-size: 15px;
+      outline: none;
+    }
+    .input-bar input[type="text"]:focus { border-color: var(--accent); }
+    .send-btn { background: var(--accent); color: #fff; height: 42px; padding: 0 16px; border-radius: 12px; font-size: 14px; font-weight: 600; flex-shrink: 0; }
+    .send-btn:disabled { opacity: 0.5; }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.75);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 40;
+    }
+    .modal-backdrop.show { display: flex; }
+    .modal {
+      background: var(--panel);
+      border: 1px solid #334155;
+      border-radius: 18px;
+      width: 100%;
+      max-width: 440px;
+      max-height: 88dvh;
+      overflow-y: auto;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .modal-head { display: flex; justify-content: space-between; align-items: center; }
+    .modal-head h2 { font-size: 16px; font-weight: 700; }
+    .field { display: flex; flex-direction: column; gap: 5px; }
+    .field label { font-size: 12px; color: var(--muted); }
+    .field input, .field select { background: var(--bg); border: 1px solid #334155; border-radius: 10px; padding: 10px 12px; font-size: 14px; }
+    .toggle-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 14px;
+      text-transform: capitalize;
+    }
+    .btn-primary { background: var(--accent); color: #fff; padding: 11px; border-radius: 10px; font-size: 14px; font-weight: 600; }
+    .btn-yt { background: #dc2626; color: #fff; padding: 10px; border-radius: 10px; font-size: 13px; font-weight: 600; }
+    .btn-danger { background: rgba(127, 29, 29, 0.55); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.4); padding: 10px; border-radius: 10px; font-size: 13px; font-weight: 600; }
+    .summary-box { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; font-size: 12px; color: var(--muted); line-height: 1.55; }
+  </style>
+</head>
+<body>
+
+  <div id="lockScreen" class="modal-backdrop" style="background: #020617; z-index: 60;">
+    <div class="modal" style="max-width: 320px; text-align: center;">
+      <h2 style="color: #34d399;">Muse Private Locked</h2>
+      <p style="font-size: 12px; color: var(--muted);">Enter your local PIN to unlock.</p>
+      <div class="field"><input id="unlockPinInput" type="password" inputmode="numeric" placeholder="Enter PIN" style="text-align: center;" /></div>
+      <p id="pinError" class="hidden" style="font-size: 12px; color: #f87171;">Incorrect PIN</p>
+      <button onclick="unlockApp()" class="btn-primary">Unlock</button>
+    </div>
+  </div>
+
+  <header class="topbar">
+    <div class="brand">
+      <h1>Muse Private</h1>
+      <span id="modeBadge">Gemini Ready (Add Free Key)</span>
+    </div>
+    <div class="top-actions">
+      <button id="lockBtn" onclick="lockNow()" class="btn-sm hidden">Lock</button>
+      <button onclick="openMenu()" class="btn-sm">Apps &amp; Data</button>
+      <button onclick="openSettings()" class="btn-sm">Settings</button>
+    </div>
+  </header>
+
+  <div id="approvalsContainer" class="approvals">
+    <div class="approvals-title">Waiting for Your Approval</div>
+    <div id="approvalsList"></div>
+  </div>
+
+  <main id="chatFeed" class="chat-feed"></main>
+
+  <div id="progressWrap" class="progress-bar-wrap">
+    <div style="display:flex; justify-content:space-between; font-size:12px;">
+      <span id="progressLabel">Working...</span>
+      <span id="progressPct">0%</span>
+    </div>
+    <div class="progress-track"><div id="progressFill" class="progress-fill"></div></div>
+  </div>
+
+  <div id="uploadPreview" class="upload-preview">
+    <img id="previewImg" class="upload-thumb hidden" alt="preview" />
+    <video id="previewVid" class="upload-thumb hidden" muted playsinline></video>
+    <div class="upload-info">
+      <div id="previewName" class="upload-name">file.mp4</div>
+      <div id="previewSub" class="upload-sub">Ready</div>
+    </div>
+    <button type="button" onclick="clearAttachment()" class="upload-remove" title="Remove">×</button>
+  </div>
+
+  <form id="chatForm" class="input-bar">
+    <input id="mediaInput" type="file" accept="image/*,video/*" class="hidden" onchange="handleFileSelect(event)" />
+    <button type="button" class="attach-btn" onclick="document.getElementById('mediaInput').click()" title="Upload Photo or Video">+</button>
+    <input id="messageInput" type="text" placeholder="Attach a video &amp; tell Muse how to edit it..." autocomplete="off" />
+    <button id="sendBtn" type="submit" class="send-btn">Send</button>
+  </form>
+
+  <div id="menuModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-head">
+        <h2>Local Apps &amp; Data</h2>
+        <button onclick="closeMenu()" class="btn-sm">Done</button>
+      </div>
+      <div style="font-size: 12px; color: var(--muted);">Local Permissions</div>
+      <div id="appsList" style="display: flex; flex-direction: column; gap: 8px;"></div>
+      <div style="font-size: 12px; color: var(--muted);">Saved On This Device</div>
+      <div id="dataSummary" class="summary-box"></div>
+      <div style="display: flex; gap: 8px;">
+        <button onclick="exportData()" class="btn-sm" style="flex:1;">Export Backup</button>
+        <label class="btn-sm" style="flex:1; text-align:center; cursor:pointer;">
+          Restore Backup
+          <input type="file" accept=".json" onchange="importData(event)" style="display:none;" />
+        </label>
+      </div>
+      <button onclick="wipeAllData()" class="btn-danger">Wipe All Local Data</button>
+    </div>
+  </div>
+
+  <div id="settingsModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-head">
+        <h2>Gemini &amp; YouTube Settings</h2>
+        <button onclick="closeSettings()" class="btn-sm">Close</button>
+      </div>
+
+      <div class="field">
+        <label>AI Mode</label>
+        <select id="providerSelect" onchange="toggleProviderFields()">
+          <option value="gemini">Google Gemini (Free API Key)</option>
+          <option value="demo">Offline Demo (No Internet Needed)</option>
+        </select>
+      </div>
+
+      <div id="geminiFields" style="display:flex; flex-direction:column; gap:10px;">
+        <div class="field">
+          <label>Free Gemini Model (Auto-switches if busy)</label>
+          <select id="geminiModelSelect">
+            <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Most Reliable Free)</option>
+            <option value="gemini-3.8-flash">gemini-3.8-flash (Smart Free)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Gemini API Key (From aistudio.google.com/apikey)</label>
+          <input id="apiKeyInput" type="password" placeholder="AIza..." />
+        </div>
+      </div>
+
+      <hr style="border:0; border-top:1px solid var(--border);" />
+
+      <div class="field">
+        <label>YouTube OAuth Client ID (For Uploading Videos)</label>
+        <input id="ytClientIdInput" type="text" placeholder="123456789-abc.apps.googleusercontent.com" />
+      </div>
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+        <span id="ytStatusText" style="font-size:12px; color:var(--muted);">YouTube: Not connected</span>
+        <button type="button" onclick="connectYouTube()" class="btn-yt">Connect YouTube</button>
+      </div>
+
+      <hr style="border:0; border-top:1px solid var(--border);" />
+
+      <div class="field">
+        <label>Optional Screen Lock PIN (Leave blank to disable)</label>
+        <input id="pinInput" type="password" inputmode="numeric" placeholder="e.g. 1234" />
+      </div>
+
+      <button onclick="saveSettings()" class="btn-primary">Save Settings</button>
+      <button type="button" onclick="downloadPwaIcons()" class="btn-sm" style="width:100%;">Download App Icons (192 &amp; 512 PNG)</button>
+    </div>
+  </div>
+
+  <script>
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("./sw.js").catch(() => {});
+    }
+
+    const STORAGE_KEY = "muse_gemini_phone_v2";
+    const VALID_MODELS = new Set(["gemini-3.5-flash-lite", "gemini-3.8-flash"]);
+    const sessionFiles = new Map();
+    let stagedFile = null;
+    let ytAccessToken = null;
+    let ytTokenExpiry = 0;
+
+    function defaultState() {
+      return {
+        apps: { email: true, calendar: true, finances: true, shopping: true, video_editor: true, youtube: true },
+        mockData: {
+          emails: [{ id: "e1", from: "sarah@acme.co", subject: "Tomorrow's 2 PM sync", snippet: "Can we move our 2 PM design review? I have a conflict." }],
+          calendar: [
+            { id: "c1", title: "Design Review w/ Sarah", time: "Tomorrow 2:00 PM" },
+            { id: "c2", title: "Dentist Appointment", time: "Tomorrow 2:30 PM" }
+          ],
+          subscriptions: [
+            { id: "s1", name: "StreamPlus HD", monthly_cost: 18.99, last_used_days_ago: 64 },
+            { id: "s2", name: "CloudHost Pro", monthly_cost: 49.00, last_used_days_ago: 2 }
+          ],
+          watchlist: [{ id: "w1", item: "Sony WH-1000XM5", target_price: 299.0, current_price: 348.0 }],
+          youtubeUploads: []
+        },
+        pendingActions: [],
+        chatHistory: [],
+        provider: "gemini",
+        geminiModel: "gemini-3.5-flash-lite",
+        apiKey: "",
+        ytClientId: "",
+        pin: ""
+      };
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem("muse_gemini_phone_v1");
+        if (raw) {
+          const parsed = { ...defaultState(), ...JSON.parse(raw) };
+          parsed.apps = { ...defaultState().apps, ...(parsed.apps || {}) };
+          parsed.mockData = { ...defaultState().mockData, ...(parsed.mockData || {}) };
+          if (!VALID_MODELS.has(parsed.geminiModel)) parsed.geminiModel = "gemini-3.5-flash-lite";
+          return parsed;
+        }
+      } catch {}
+      return defaultState();
+    }
+
+    let state = loadState();
+    function saveState() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {} }
+
+    const SENSITIVE_TOOLS = new Set(["send_email", "cancel_subscription", "book_reservation", "edit_video", "prepare_youtube_upload"]);
+
+    const GEMINI_TOOLS = [{
+      functionDeclarations: [
+        { name: "get_emails", description: "Read recent emails." },
+        { name: "get_calendar_events", description: "Read upcoming calendar events." },
+        { name: "add_calendar_event", description: "Save a new personal event or reminder.", parameters: { type: "OBJECT", properties: { title: { type: "STRING" }, time: { type: "STRING" } }, required: ["title", "time"] } },
+        { name: "audit_subscriptions", description: "Audit subscriptions and unused services." },
+        { name: "add_subscription", description: "Track a new subscription or monthly expense.", parameters: { type: "OBJECT", properties: { name: { type: "STRING" }, monthly_cost: { type: "NUMBER" } }, required: ["name", "monthly_cost"] } },
+        { name: "add_price_watch", description: "Watch an item for price drops.", parameters: { type: "OBJECT", properties: { item: { type: "STRING" }, target_price: { type: "NUMBER" } }, required: ["item", "target_price"] } },
+        { name: "send_email", description: "Send an email (requires approval).", parameters: { type: "OBJECT", properties: { to: { type: "STRING" }, subject: { type: "STRING" }, body: { type: "STRING" } }, required: ["to", "subject", "body"] } },
+        { name: "cancel_subscription", description: "Cancel a subscription (requires approval).", parameters: { type: "OBJECT", properties: { subscription_name: { type: "STRING" } }, required: ["subscription_name"] } },
+        { name: "book_reservation", description: "Book a reservation (requires approval).", parameters: { type: "OBJECT", properties: { venue: { type: "STRING" }, date_time: { type: "STRING" }, party_size: { type: "INTEGER" } }, required: ["venue", "date_time", "party_size"] } },
+        {
+          name: "edit_video",
+          description: "Edit the attached video: trim/cut segments, crop to 9:16 Shorts or 16:9 or 1:1, add hook text, adjust speed, apply filter, or mute audio. Requires approval.",
+          parameters: {
+            type: "OBJECT",
+            properties: {
+              segments: { type: "ARRAY", description: "List of {start, end} seconds to KEEP.", items: { type: "OBJECT", properties: { start: { type: "NUMBER" }, end: { type: "NUMBER" } }, required: ["start", "end"] } },
+              aspect_ratio: { type: "STRING", description: "'original', '9:16', '16:9', or '1:1'" },
+              overlay_text: { type: "STRING" },
+              text_position: { type: "STRING", description: "'top', 'center', or 'bottom'" },
+              speed: { type: "NUMBER" },
+              filter: { type: "STRING", description: "'none', 'vivid', 'bw', 'warm', 'cool', or 'cinematic'" },
+              mute: { type: "BOOLEAN" }
+            }
+          }
+        },
+        {
+          name: "prepare_youtube_upload",
+          description: "Prepare latest video (original or edited) for YouTube upload (requires approval).",
+          parameters: {
+            type: "OBJECT",
+            properties: {
+              title: { type: "STRING" },
+              description: { type: "STRING" },
+              tags: { type: "ARRAY", items: { type: "STRING" } },
+              privacy_status: { type: "STRING", description: "private, unlisted, or public" },
+              made_for_kids: { type: "BOOLEAN" }
+            },
+            required: ["title", "description", "privacy_status"]
+          }
+        }
+      ]
+    }];
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+    }
+    function formatText(str) {
+      return escapeHtml(str)
+        .replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>")
+        .replace(/\*(.*?)\*/g, "<em>$1</em>")
+        .replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener">$1</a>')
+        .replace(/\n/g, "<br/>");
+    }
+    function formatBytes(b) {
+      if (b < 1024) return b + " B";
+      if (b < 1048576) return (b / 1024).toFixed(1) + " KB";
+      return (b / 1048576).toFixed(1) + " MB";
+    }
+
+    function registerSessionFile(file) {
+      const id = "f_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
+      const obj = { id, file, name: file.name, mimeType: file.type || "video/mp4", size: file.size, objectUrl: URL.createObjectURL(file) };
+      sessionFiles.set(id, obj);
+      return obj;
+    }
+
+    function handleFileSelect(e) {
+      const file = e.target.files[0];
+      e.target.value = "";
+      if (!file) return;
+      if (!file.type.startsWith("image/") && !file.type.startsWith("video/")) {
+        alert("Please select an image or video file.");
+        return;
+      }
+      stagedFile = registerSessionFile(file);
+      const pImg = document.getElementById("previewImg");
+      const pVid = document.getElementById("previewVid");
+      document.getElementById("previewName").textContent = file.name;
+      document.getElementById("previewSub").textContent = `${file.type.startsWith("video/") ? "Video" : "Image"} • ${formatBytes(file.size)}`;
+      if (file.type.startsWith("image/")) {
+        pImg.src = stagedFile.objectUrl; pImg.classList.remove("hidden"); pVid.classList.add("hidden");
+      } else {
+        pVid.src = stagedFile.objectUrl; pVid.classList.remove("hidden"); pImg.classList.add("hidden");
+      }
+      document.getElementById("uploadPreview").classList.add("show");
+    }
+
+    function clearAttachment() {
+      stagedFile = null;
+      document.getElementById("uploadPreview").classList.remove("show");
+      document.getElementById("previewImg").src = "";
+      document.getElementById("previewVid").src = "";
+    }
+
+    function getLatestVideoFile() {
+      const entries = Array.from(sessionFiles.values()).reverse();
+      return entries.find(f => f.mimeType.startsWith("video/")) || null;
+    }
+
+    function fileToBase64(blob) {
+      return new Promise((resolve, reject) => {
+        const r = new FileReader();
+        r.onload = () => resolve((r.result || "").split(",")[1] || "");
+        r.onerror = reject;
+        r.readAsDataURL(blob);
+      });
+    }
+
+    async function compressImageIfNeeded(file) {
+      if (file.size <= 3 * 1024 * 1024) return { mimeType: file.type || "image/jpeg", data: await fileToBase64(file) };
+      const img = new Image();
+      const url = URL.createObjectURL(file);
+      await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = url; });
+      const maxDim = 1600;
+      let { width, height } = img;
+      if (width > maxDim || height > maxDim) {
+        const s = maxDim / Math.max(width, height);
+        width = Math.round(width * s); height = Math.round(height * s);
+      }
+      const c = document.createElement("canvas");
+      c.width = width; c.height = height;
+      c.getContext("2d").drawImage(img, 0, 0, width, height);
+      URL.revokeObjectURL(url);
+      return { mimeType: "image/jpeg", data: c.toDataURL("image/jpeg", 0.85).split(",")[1] };
+    }
+
+    async function extractVideoFrames(file, count = 6) {
+      const video = document.createElement("video");
+      video.muted = true; video.playsInline = true;
+      const url = URL.createObjectURL(file);
+      video.src = url;
+      await new Promise((res, rej) => { video.onloadedmetadata = res; video.onerror = rej; });
+      const duration = Math.max(video.duration || 1, 1);
+      const canvas = document.createElement("canvas");
+      const scale = Math.min(1, 720 / Math.max(video.videoWidth || 720, video.videoHeight || 720));
+      canvas.width = Math.round((video.videoWidth || 640) * scale);
+      canvas.height = Math.round((video.videoHeight || 360) * scale);
+      const ctx = canvas.getContext("2d");
+      const frames = [];
+      for (let i = 0; i < count; i++) {
+        const t = Math.min(duration - 0.1, (duration * (i + 0.5)) / count);
+        video.currentTime = Math.max(0, t);
+        await new Promise(r => { video.onseeked = r; });
+        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+        frames.push({ time: t.toFixed(1) + "s", data: canvas.toDataURL("image/jpeg", 0.78).split(",")[1] });
+      }
+      URL.revokeObjectURL(url);
+      return { duration: duration.toFixed(1), frames };
+    }
+
+    async function buildMediaParts(fileObj) {
+      if (fileObj.cachedParts) return fileObj.cachedParts;
+      const parts = [];
+      if (fileObj.mimeType.startsWith("image/")) {
+        const img = await compressImageIfNeeded(fileObj.file);
+        parts.push({ inlineData: { mimeType: img.mimeType, data: img.data } });
+      } else if (fileObj.mimeType.startsWith("video/")) {
+        if (fileObj.size <= 14 * 1024 * 1024) {
+          parts.push({ inlineData: { mimeType: fileObj.mimeType, data: await fileToBase64(fileObj.file) } });
+        } else {
+          try {
+            const b = "muse_" + Date.now();
+            const meta = JSON.stringify({ file: { display_name: fileObj.name } });
+            const bodyBlob = new Blob([
+              `--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${meta}\r\n`,
+              `--${b}\r\nContent-Type: ${fileObj.mimeType}\r\n\r\n`,
+              fileObj.file, `\r\n--${b}--`
+            ]);
+            const upRes = await fetch(`https://generativelanguage.googleapis.com/upload/v1beta/files?uploadType=multipart&key=${encodeURIComponent(state.apiKey)}`, {
+              method: "POST", headers: { "Content-Type": `multipart/related; boundary=${b}` }, body: bodyBlob
+            });
+            if (!upRes.ok) throw new Error("Files API HTTP " + upRes.status);
+            let fileInfo = (await upRes.json()).file;
+            for (let i = 0; i < 20 && fileInfo.state === "PROCESSING"; i++) {
+              await new Promise(r => setTimeout(r, 1500));
+              const check = await fetch(`https://generativelanguage.googleapis.com/v1beta/${fileInfo.name}?key=${encodeURIComponent(state.apiKey)}`);
+              if (check.ok) fileInfo = await check.json();
+            }
+            if (fileInfo.state !== "ACTIVE") throw new Error("Processing timeout");
+            parts.push({ fileData: { mimeType: fileObj.mimeType, fileUri: fileInfo.uri } });
+          } catch {
+            const ex = await extractVideoFrames(fileObj.file, 6);
+            parts.push({ text: `[Video "${fileObj.name}" (${ex.duration}s) sampled into 6 frames:]` });
+            for (const f of ex.frames) {
+              parts.push({ text: `Frame at ${f.time}:` });
+              parts.push({ inlineData: { mimeType: "image/jpeg", data: f.data } });
+            }
+          }
+        }
+      }
+      fileObj.cachedParts = parts;
+      return parts;
+    }
+
+    function pickRecorderMimeType() {
+      const list = ["video/mp4;codecs=avc1,mp4a.40.2", "video/mp4", "video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm"];
+      for (const t of list) if (window.MediaRecorder && MediaRecorder.isTypeSupported(t)) return t;
+      return "";
+    }
+
+    function getCanvasFilter(name) {
+      return ({ none: "none", vivid: "contrast(1.14) saturate(1.3)", bw: "grayscale(1) contrast(1.1)", warm: "sepia(0.28) saturate(1.22) brightness(1.03)", cool: "hue-rotate(14deg) saturate(1.12) contrast(1.06)", cinematic: "contrast(1.22) saturate(0.88) brightness(0.95)" })[name] || "none";
+    }
+
+    function drawTextOverlay(ctx, cw, ch, text, position) {
+      if (!text) return;
+      ctx.save();
+      ctx.filter = "none";
+      const fs = Math.max(24, Math.round(cw * 0.052));
+      ctx.font = `700 ${fs}px system-ui, sans-serif`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      const maxW = cw * 0.86;
+      const lines = [];
+      let line = "";
+      for (const w of String(text).split(/\s+/)) {
+        const test = line ? line + " " + w : w;
+        if (ctx.measureText(test).width > maxW && line) { lines.push(line); line = w; }
+        else line = test;
+      }
+      if (line) lines.push(line);
+      const lh = fs * 1.25;
+      const th = lines.length * lh;
+      let startY = ch * 0.14;
+      if (position === "center") startY = (ch - th) / 2 + lh / 2;
+      if (position === "bottom") startY = ch * 0.84 - th + lh / 2;
+      lines.forEach((ln, idx) => {
+        const y = startY + idx * lh;
+        const tw = ctx.measureText(ln).width;
+        ctx.fillStyle = "rgba(2, 6, 23, 0.72)";
+        ctx.beginPath();
+        ctx.roundRect((cw - tw) / 2 - 16, y - lh * 0.45, tw + 32, lh * 0.9, 12);
+        ctx.fill();
+        ctx.fillStyle = "#fff";
+        ctx.fillText(ln, cw / 2, y);
+      });
+      ctx.restore();
+    }
+
+    async function renderEditedVideo(fileObj, opts) {
+      const video = document.createElement("video");
+      video.playsInline = true; video.preload = "auto";
+      const tempSrc = URL.createObjectURL(fileObj.file);
+      video.src = tempSrc;
+      await new Promise((res, rej) => { video.onloadedmetadata = res; video.onerror = () => rej(new Error("Could not decode video.")); });
+
+      const duration = Math.max(video.duration || 1, 0.5);
+      const vw = video.videoWidth || 1280;
+      const vh = video.videoHeight || 720;
+      let segments = Array.isArray(opts.segments) && opts.segments.length
+        ? opts.segments.map(s => ({ start: Math.max(0, Math.min(duration - 0.1, Number(s.start) || 0)), end: Math.max(0.1, Math.min(duration, Number(s.end) || duration)) })).filter(s => s.end > s.start + 0.08)
+        : [{ start: 0, end: duration }];
+      if (!segments.length) segments = [{ start: 0, end: duration }];
+
+      const ratio = opts.aspect_ratio || "original";
+      let cw, ch;
+      if (ratio === "9:16") { cw = 720; ch = 1280; }
+      else if (ratio === "16:9") { cw = 1280; ch = 720; }
+      else if (ratio === "1:1") { cw = 720; ch = 720; }
+      else {
+        const sc = Math.min(1, 1280 / Math.max(vw, vh));
+        cw = Math.max(2, Math.round((vw * sc) / 2) * 2);
+        ch = Math.max(2, Math.round((vh * sc) / 2) * 2);
+      }
+
+      const cover = Math.max(cw / vw, ch / vh);
+      const dw = vw * cover, dh = vh * cover, dx = (cw - dw) / 2, dy = (ch - dh) / 2;
+      const canvas = document.createElement("canvas");
+      canvas.width = cw; canvas.height = ch;
+      const ctx = canvas.getContext("2d");
+      const stream = canvas.captureStream(30);
+      let audioCtx = null;
+
+      if (opts.mute) { video.muted = true; }
+      else {
+        video.muted = false;
+        try {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          audioCtx = new AC();
+          if (audioCtx.state === "suspended") await audioCtx.resume();
+          const src = audioCtx.createMediaElementSource(video);
+          const dest = audioCtx.createMediaStreamDestination();
+          src.connect(dest);
+          dest.stream.getAudioTracks().forEach(t => stream.addTrack(t));
+        } catch {}
+      }
+
+      const mimeType = pickRecorderMimeType();
+      const recorder = new MediaRecorder(stream, mimeType ? { mimeType, videoBitsPerSecond: 2500000 } : undefined);
+      const chunks = [];
+      recorder.ondataavailable = (e) => { if (e.data && e.data.size > 0) chunks.push(e.data); };
+      const donePromise = new Promise(r => { recorder.onstop = r; });
+
+      const speed = Math.max(0.25, Math.min(3.0, Number(opts.speed) || 1.0));
+      const filterCss = getCanvasFilter(opts.filter || "none");
+      const totalOut = segments.reduce((a, s) => a + (s.end - s.start), 0);
+      let elapsedOut = 0;
+
+      const paintFrame = () => {
+        ctx.save();
+        ctx.fillStyle = "#000"; ctx.fillRect(0, 0, cw, ch);
+        ctx.filter = filterCss;
+        ctx.drawImage(video, dx, dy, dw, dh);
+        ctx.restore();
+        if (opts.overlay_text) drawTextOverlay(ctx, cw, ch, opts.overlay_text, opts.text_position || "top");
+      };
+
+      setProgress(true, "Rendering edited video...", 2);
+      recorder.start(250);
+      if (recorder.state === "recording") recorder.pause();
+
+      try {
+        for (const seg of segments) {
+          if (Math.abs(video.currentTime - seg.start) > 0.05) {
+            await new Promise(res => {
+              const onSeek = () => { video.removeEventListener("seeked", onSeek); res(); };
+              video.addEventListener("seeked", onSeek);
+              video.currentTime = seg.start;
+            });
+          }
+          video.playbackRate = speed;
+          paintFrame();
+          if (recorder.state === "paused") recorder.resume();
+          await video.play();
+          await new Promise(res => {
+            const step = () => {
+              paintFrame();
+              const sp = Math.max(0, Math.min(seg.end - seg.start, video.currentTime - seg.start));
+              setProgress(true, "Rendering edited video...", ((elapsedOut + sp) / Math.max(0.1, totalOut)) * 100);
+              if (video.currentTime >= seg.end || video.ended || video.paused) { res(); return; }
+              requestAnimationFrame(step);
+            };
+            requestAnimationFrame(step);
+          });
+          video.pause();
+          if (recorder.state === "recording") recorder.pause();
+          elapsedOut += (seg.end - seg.start);
+        }
+      } finally {
+        if (recorder.state !== "inactive") recorder.stop();
+        await donePromise;
+        if (audioCtx) { try { await audioCtx.close(); } catch {} }
+        URL.revokeObjectURL(tempSrc);
+        setProgress(false);
+      }
+
+      const finalMime = recorder.mimeType || mimeType || "video/webm";
+      const ext = finalMime.includes("mp4") ? "mp4" : "webm";
+      const base = fileObj.name.replace(/\.[^.]+$/, "");
+      return new File([new Blob(chunks, { type: finalMime })], `${base}_edited.${ext}`, { type: finalMime });
+    }
+
+    function renderChat() {
+      const feed = document.getElementById("chatFeed");
+      const hasKey = state.provider === "gemini" && state.apiKey;
+      const welcomeText = hasKey
+        ? `Connected to **${state.geminiModel}**. Tap **+** to attach a video or photo—I can watch it, **edit your video**, and **upload it to YouTube** with your approval.`
+        : `Tap **+** to attach a video and test **Edit for Shorts**, or open **Settings** to paste your free Gemini API key.`;
+
+      feed.innerHTML = `
+        <div class="msg-row assistant">
+          <div class="bubble">
+            <div class="sender">Muse Private</div>
+            <div>${formatText(welcomeText)}</div>
+            <div class="chips">
+              <button class="chip" onclick="document.getElementById('mediaInput').click()">+ Attach Video / Photo</button>
+              <button class="chip" onclick="quickPrompt('Edit my attached video into a 9:16 YouTube Short with the best moments and a catchy hook text')">Edit for Shorts (9:16)</button>
+              <button class="chip" onclick="quickPrompt('Look at my latest video, write a catchy YouTube title, description & tags, and prepare the YouTube upload')">Upload to YouTube</button>
+              <button class="chip" onclick="quickPrompt('Audit my subscriptions')">Audit subscriptions</button>
+            </div>
+          </div>
+        </div>
+      `;
+
+      state.chatHistory.forEach(item => {
+        if (item.role !== "user" && item.role !== "assistant") return;
+        const row = document.createElement("div");
+        row.className = `msg-row ${item.role}`;
+        const tools = item.tools || [];
+        const badges = tools.length ? `<div class="tool-row">${tools.map(t => `<span class="tool-badge">tool: ${escapeHtml(t)}</span>`).join("")}</div>` : "";
+        let mediaHtml = "";
+        if (item.media) {
+          const live = sessionFiles.get(item.media.id);
+          if (live) {
+            mediaHtml = item.media.mimeType.startsWith("image/")
+              ? `<div class="media-msg"><img src="${live.objectUrl}" alt="uploaded" /><div class="media-caption"><span>${escapeHtml(item.media.name)}</span></div></div>`
+              : `<div class="media-msg"><video src="${live.objectUrl}" controls playsinline></video><div class="media-caption"><span>${escapeHtml(item.media.name)} (${formatBytes(item.media.size)})</span><a class="dl-link" href="${live.objectUrl}" download="${escapeHtml(item.media.name)}">Download</a></div></div>`;
+          } else {
+            mediaHtml = `<div class="media-msg"><div class="media-caption"><span>📎 ${escapeHtml(item.media.name)} (${formatBytes(item.media.size)})</span></div></div>`;
+          }
+        }
+        row.innerHTML = `<div class="bubble">${item.role === "assistant" ? `<div class="sender">Muse</div>${badges}` : ""}${mediaHtml}<div>${formatText(item.content)}</div></div>`;
+        feed.appendChild(row);
+      });
+      feed.scrollTop = feed.scrollHeight;
+    }
+
+    function renderUI() {
+      const badge = document.getElementById("modeBadge");
+      badge.textContent = (state.provider === "gemini" && state.apiKey)
+        ? `Gemini Free • ${state.geminiModel}`
+        : (state.provider === "gemini" ? "Offline Demo (Add Key in Settings)" : "Offline Demo • On-Device");
+      document.getElementById("lockBtn").classList.toggle("hidden", !state.pin);
+
+      const ytConnected = ytAccessToken && Date.now() < ytTokenExpiry;
+      document.getElementById("ytStatusText").textContent = ytConnected ? "YouTube: Connected" : "YouTube: Not connected";
+      document.getElementById("ytStatusText").style.color = ytConnected ? "#34d399" : "var(--muted)";
+
+      document.getElementById("appsList").innerHTML = Object.entries(state.apps).map(([name, enabled]) => `
+        <label class="toggle-item"><span>${escapeHtml(name.replace("_", " "))}</span>
+        <input type="checkbox" ${enabled ? "checked" : ""} onchange="toggleApp('${escapeHtml(name)}', this.checked)" style="width:18px;height:18px;accent-color:#10b981;" /></label>
+      `).join("");
+
+      const totalSub = state.mockData.subscriptions.reduce((a, s) => a + Number(s.monthly_cost || 0), 0);
+      document.getElementById("dataSummary").innerHTML = `• Calendar events: <strong>${state.mockData.calendar.length}</strong><br/>• Subscriptions: <strong>${state.mockData.subscriptions.length}</strong> ($${totalSub.toFixed(2)}/mo)<br/>• YouTube uploads: <strong>${(state.mockData.youtubeUploads || []).length}</strong>`;
+
+      const pending = state.pendingActions.filter(a => a.status === "pending");
+      document.getElementById("approvalsContainer").classList.toggle("show", pending.length > 0);
+      document.getElementById("approvalsList").innerHTML = pending.map(a => {
+        let details = "";
+        if (a.toolName === "prepare_youtube_upload") {
+          const tags = Array.isArray(a.args.tags) ? a.args.tags.join(", ") : "";
+          details = `<div class="approval-meta"><strong>Title:</strong> ${escapeHtml(a.args.title)}<br/><strong>Privacy:</strong> ${escapeHtml(a.args.privacy_status || "private")}<br/>${tags ? `<strong>Tags:</strong> ${escapeHtml(tags)}<br/>` : ""}<strong>Description:</strong> ${escapeHtml((a.args.description || "").slice(0, 140))}</div>`;
+        } else if (a.toolName === "edit_video") {
+          const segText = Array.isArray(a.args.segments) && a.args.segments.length ? a.args.segments.map(s => `${Number(s.start).toFixed(1)}s–${Number(s.end).toFixed(1)}s`).join(", ") : "Full length";
+          details = `<div class="approval-meta"><strong>Cuts:</strong> ${escapeHtml(segText)}<br/><strong>Ratio:</strong> ${escapeHtml(a.args.aspect_ratio || "original")} • <strong>Speed:</strong> ${escapeHtml(a.args.speed || 1)}x • <strong>Filter:</strong> ${escapeHtml(a.args.filter || "none")}${a.args.overlay_text ? `<br/><strong>Text:</strong> "${escapeHtml(a.args.overlay_text)}"` : ""}</div>`;
+        }
+        return `<div class="approval-card"><div><strong style="color:#fbbf24;text-transform:uppercase;font-size:11px;">${escapeHtml(a.toolName)}</strong> — ${escapeHtml(a.summary)}</div>${details}<div class="approval-btns"><button onclick="decideAction('${a.id}', 'approve')" class="btn-approve">Approve</button><button onclick="decideAction('${a.id}', 'reject')" class="btn-reject">Reject</button></div></div>`;
+      }).join("");
+    }
+
+    function toggleApp(name, enabled) { state.apps[name] = enabled; saveState(); renderUI(); }
+
+    function checkPermission(toolName) {
+      const map = { get_emails: "email", send_email: "email", get_calendar_events: "calendar", add_calendar_event: "calendar", book_reservation: "calendar", audit_subscriptions: "finances", add_subscription: "finances", cancel_subscription: "finances", add_price_watch: "shopping", edit_video: "video_editor", prepare_youtube_upload: "youtube" };
+      const req = map[toolName];
+      return (req && !state.apps[req]) ? `Permission denied: '${req}' is turned off in Apps & Data.` : null;
+    }
+
+    function executeToolNow(toolName, args) {
+      if (toolName === "get_emails") return JSON.stringify(state.mockData.emails);
+      if (toolName === "get_calendar_events") return JSON.stringify(state.mockData.calendar);
+      if (toolName === "add_calendar_event") { state.mockData.calendar.push({ id: "c" + Date.now(), title: args.title, time: args.time }); saveState(); return JSON.stringify({ status: "added", ...args }); }
+      if (toolName === "audit_subscriptions") return JSON.stringify(state.mockData.subscriptions);
+      if (toolName === "add_subscription") { state.mockData.subscriptions.push({ id: "s" + Date.now(), name: args.name, monthly_cost: Number(args.monthly_cost), last_used_days_ago: 0 }); saveState(); return JSON.stringify({ status: "added", ...args }); }
+      if (toolName === "add_price_watch") { state.mockData.watchlist.push({ id: "w" + Date.now(), item: args.item, target_price: Number(args.target_price), current_price: Number(args.target_price) + 40 }); saveState(); return JSON.stringify({ status: "watching", ...args }); }
+      if (toolName === "send_email") return JSON.stringify({ status: "sent", to: args.to, subject: args.subject });
+      if (toolName === "cancel_subscription") {
+        const before = state.mockData.subscriptions.length;
+        state.mockData.subscriptions = state.mockData.subscriptions.filter(s => s.name.toLowerCase() !== String(args.subscription_name).toLowerCase());
+        saveState();
+        return JSON.stringify({ status: state.mockData.subscriptions.length < before ? "cancelled" : "not_found", subscription: args.subscription_name });
+      }
+      if (toolName === "book_reservation") { state.mockData.calendar.push({ id: "c" + Date.now(), title: `Reservation: ${args.venue} (${args.party_size} ppl)`, time: args.date_time }); saveState(); return JSON.stringify({ status: "booked", ...args }); }
+      return JSON.stringify({ error: "Unknown tool" });
+    }
+
+    function queueSensitiveAction(toolName, args, extra = {}) {
+      const id = Math.random().toString(36).slice(2, 10);
+      const summaries = {
+        send_email: `Send email to ${args.to} — "${args.subject}"`,
+        cancel_subscription: `Cancel subscription: ${args.subscription_name}`,
+        book_reservation: `Book ${args.venue} for ${args.party_size} at ${args.date_time}`,
+        edit_video: `Edit video (${args.aspect_ratio || "original"}${args.overlay_text ? `, text: "${args.overlay_text}"` : ""})`,
+        prepare_youtube_upload: `Upload "${args.title}" to YouTube (${args.privacy_status || "private"})`
+      };
+      const action = { id, toolName, args, extra, summary: summaries[toolName] || `Run ${toolName}`, status: "pending" };
+      state.pendingActions.push(action);
+      saveState();
+      return action;
+    }
+
+    function ensureYouTubeToken() {
+      return new Promise((resolve, reject) => {
+        if (ytAccessToken && Date.now() < ytTokenExpiry - 30000) return resolve(ytAccessToken);
+        if (!state.ytClientId) return reject(new Error("Missing YouTube OAuth Client ID in Settings."));
+        if (window.location.protocol === "file:") return reject(new Error("Google Sign-In requires https:// (e.g. GitHub Pages) or http://localhost."));
+        if (!window.google?.accounts?.oauth2) return reject(new Error("Google Sign-In library failed to load."));
+        const client = google.accounts.oauth2.initTokenClient({
+          client_id: state.ytClientId,
+          scope: "https://www.googleapis.com/auth/youtube.upload",
+          callback: (resp) => {
+            if (resp.error) return reject(new Error(resp.error_description || resp.error));
+            ytAccessToken = resp.access_token;
+            ytTokenExpiry = Date.now() + (Number(resp.expires_in || 3600) * 1000);
+            renderUI();
+            resolve(ytAccessToken);
+          }
+        });
+        client.requestAccessToken({ prompt: "" });
+      });
+    }
+
+    async function connectYouTube() {
+      state.ytClientId = document.getElementById("ytClientIdInput").value.trim();
+      saveState();
+      try { await ensureYouTubeToken(); alert("YouTube channel connected!"); }
+      catch (err) { alert(err.message); }
+    }
+
+    function setProgress(show, label = "", pct = 0) {
+      document.getElementById("progressWrap").classList.toggle("show", show);
+      document.getElementById("progressLabel").textContent = label;
+      document.getElementById("progressPct").textContent = Math.round(pct) + "%";
+      document.getElementById("progressFill").style.width = Math.min(100, Math.max(0, pct)) + "%";
+    }
+
+    async function uploadVideoToYouTube(fileObj, meta) {
+      const token = await ensureYouTubeToken();
+      const file = fileObj.file;
+      const bodyMeta = {
+        snippet: { title: (meta.title || fileObj.name).slice(0, 100), description: meta.description || "", tags: Array.isArray(meta.tags) ? meta.tags : [], categoryId: "22" },
+        status: { privacyStatus: ["private", "unlisted", "public"].includes(meta.privacy_status) ? meta.privacy_status : "private", selfDeclaredMadeForKids: Boolean(meta.made_for_kids) }
+      };
+      setProgress(true, `Starting YouTube upload...`, 2);
+      const initRes = await fetch("https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status", {
+        method: "POST",
+        headers: { "Authorization": `Bearer ${token}`, "Content-Type": "application/json; charset=UTF-8", "X-Upload-Content-Length": String(file.size), "X-Upload-Content-Type": file.type || "video/mp4" },
+        body: JSON.stringify(bodyMeta)
+      });
+      if (!initRes.ok) throw new Error(`YouTube init failed (${initRes.status}): ${(await initRes.text()).slice(0, 180)}`);
+      const uploadUrl = initRes.headers.get("Location");
+      if (!uploadUrl) throw new Error("Missing upload Location URL.");
+      const result = await new Promise((resolve, reject) => {
+        const xhr = new XMLHttpRequest();
+        xhr.open("PUT", uploadUrl, true);
+        xhr.setRequestHeader("Content-Type", file.type || "video/mp4");
+        xhr.upload.onprogress = (e) => { if (e.lengthComputable) setProgress(true, `Uploading to YouTube: ${bodyMeta.snippet.title}`, (e.loaded / e.total) * 100); };
+        xhr.onload = () => (xhr.status >= 200 && xhr.status < 300) ? resolve(JSON.parse(xhr.responseText || "{}")) : reject(new Error(`Upload failed (${xhr.status})`));
+        xhr.onerror = () => reject(new Error("Network error during upload."));
+        xhr.send(file);
+      });
+      setProgress(false);
+      return result;
+    }
+
+    async function decideAction(id, decision) {
+      const action = state.pendingActions.find(a => a.id === id && a.status === "pending");
+      if (!action) return;
+      if (decision === "reject") {
+        action.status = "rejected";
+        state.chatHistory.push({ role: "assistant", content: `Cancelled: **${action.summary}**.` });
+        saveState(); renderChat(); renderUI(); return;
+      }
+      if (action.toolName === "edit_video") {
+        const fileObj = (action.extra?.fileId && sessionFiles.get(action.extra.fileId)) || getLatestVideoFile();
+        if (!fileObj) { state.chatHistory.push({ role: "assistant", isError: true, content: "Video not found. Tap **+** to re-attach it." }); saveState(); renderChat(); return; }
+        try {
+          const editedFile = await renderEditedVideo(fileObj, action.args);
+          const reg = registerSessionFile(editedFile);
+          action.status = "approved";
+          state.chatHistory.push({ role: "assistant", tools: ["edit_video"], media: { id: reg.id, name: reg.name, mimeType: reg.mimeType, size: reg.size }, content: `Edited video ready! Tap **Download** above, or ask me to **upload it to YouTube**.` });
+        } catch (err) {
+          setProgress(false);
+          state.chatHistory.push({ role: "assistant", isError: true, content: `Video edit error: ${err.message}` });
+        }
+        saveState(); renderChat(); renderUI(); return;
+      }
+      if (action.toolName === "prepare_youtube_upload") {
+        const fileObj = getLatestVideoFile() || (action.extra?.fileId && sessionFiles.get(action.extra.fileId));
+        if (!fileObj) { state.chatHistory.push({ role: "assistant", isError: true, content: "Video not found. Tap **+** to re-attach it." }); saveState(); renderChat(); return; }
+        try {
+          const ytData = await uploadVideoToYouTube(fileObj, action.args);
+          action.status = "approved";
+          const videoUrl = ytData.id ? `https://youtu.be/${ytData.id}` : "YouTube Studio";
+          state.mockData.youtubeUploads = state.mockData.youtubeUploads || [];
+          state.mockData.youtubeUploads.push({ id: ytData.id || Date.now(), title: action.args.title, privacy: action.args.privacy_status || "private", url: videoUrl });
+          state.chatHistory.push({ role: "assistant", content: `Uploaded to YouTube! **${action.args.title}** (${action.args.privacy_status || "private"})\n${videoUrl}` });
+        } catch (err) {
+          setProgress(false);
+          state.chatHistory.push({ role: "assistant", isError: true, content: `YouTube upload paused: ${err.message}` });
+        }
+        saveState(); renderChat(); renderUI(); return;
+      }
+      executeToolNow(action.toolName, action.args);
+      action.status = "approved";
+      state.chatHistory.push({ role: "assistant", content: `Approved & executed: **${action.summary}**.` });
+      saveState(); renderChat(); renderUI();
+    }
+
+    async function callGeminiWithRetry(payload) {
+      const primary = VALID_MODELS.has(state.geminiModel) ? state.geminiModel : "gemini-3.5-flash-lite";
+      const fallback = primary === "gemini-3.5-flash-lite" ? "gemini-3.8-flash" : "gemini-3.5-flash-lite";
+      const sendBtn = document.getElementById("sendBtn");
+      let lastError = "Unable to reach Gemini.";
+      for (const model of [primary, fallback]) {
+        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(state.apiKey)}`;
+        for (let attempt = 1; attempt <= 2; attempt++) {
+          if (attempt > 1 || model !== primary) { sendBtn.textContent = "Retrying..."; await new Promise(r => setTimeout(r, 1500 * attempt)); }
+          const res = await fetch(endpoint, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+          if (res.ok) return await res.json();
+          let errDetail = `HTTP ${res.status}`;
+          try { const j = await res.json(); errDetail = j.error?.message || JSON.stringify(j).slice(0, 180); } catch {}
+          lastError = `${model}: ${errDetail}`;
+          if (res.status !== 503 && res.status !== 429 && res.status !== 500) throw new Error(lastError);
+        }
+      }
+      throw new Error(lastError);
+    }
+
+    async function runGeminiAgent() {
+      const systemText = "You are Muse Private, a helpful mobile AI agent and video editor. Inspect attached photos/videos carefully. Use edit_video to edit videos and prepare_youtube_upload for YouTube uploads. If a tool returns ACTION_QUEUED_FOR_APPROVAL, ask the user to tap Approve above.";
+      const recent = state.chatHistory.filter(m => !m.isError).slice(-10);
+      const contents = [];
+      for (const m of recent) {
+        const parts = [{ text: m.content || "Please look at this attached file." }];
+        if (m.media) {
+          const live = sessionFiles.get(m.media.id);
+          if (live) parts.push(...(await buildMediaParts(live)));
+        }
+        contents.push({ role: m.role === "assistant" ? "model" : "user", parts });
+      }
+      const toolsUsed = [];
+      for (let step = 0; step < 5; step++) {
+        const data = await callGeminiWithRetry({ systemInstruction: { parts: [{ text: systemText }] }, contents, tools: GEMINI_TOOLS });
+        const modelParts = data.candidates?.[0]?.content?.parts || [];
+        if (!modelParts.length) throw new Error("Empty response from Gemini.");
+        const fnCalls = modelParts.filter(p => p.functionCall);
+        if (!fnCalls.length) return { reply: modelParts.map(p => p.text || "").join("\n").trim() || "Done.", toolsUsed };
+        contents.push({ role: "model", parts: modelParts });
+        const responseParts = [];
+        for (const part of fnCalls) {
+          const tName = part.functionCall.name, tArgs = part.functionCall.args || {};
+          toolsUsed.push(tName);
+          const permErr = checkPermission(tName);
+          let out;
+          if (permErr) out = { error: permErr };
+          else if (SENSITIVE_TOOLS.has(tName)) {
+            if (tName === "prepare_youtube_upload" || tName === "edit_video") {
+              const vid = getLatestVideoFile();
+              if (!vid) out = { error: "No video attached. Ask user to tap + and attach a video first." };
+              else { const q = queueSensitiveAction(tName, tArgs, { fileId: vid.id }); out = { status: "ACTION_QUEUED_FOR_APPROVAL", action_id: q.id, summary: q.summary }; }
+            } else { const q = queueSensitiveAction(tName, tArgs); out = { status: "ACTION_QUEUED_FOR_APPROVAL", action_id: q.id, summary: q.summary }; }
+          } else out = JSON.parse(executeToolNow(tName, tArgs));
+          responseParts.push({ functionResponse: { name: tName, response: { result: out } } });
+        }
+        contents.push({ role: "user", parts: responseParts });
+      }
+      return { reply: "Action prepared—check the approval banner above.", toolsUsed };
+    }
+
+    function runDemoAgent(userMsg, hasMedia) {
+      const lower = userMsg.toLowerCase(), toolsUsed = [], vid = getLatestVideoFile();
+      if (/edit|trim|cut|short|9:16|crop|filter|speed|mute|text/.test(lower)) {
+        if (!vid) return { reply: "Tap **+** first to attach a video you want me to edit!", toolsUsed };
+        toolsUsed.push("edit_video");
+        const aspect = /9:16|short|vertical|tiktok|reel/.test(lower) ? "9:16" : (/1:1|square/.test(lower) ? "1:1" : "original");
+        const filter = /bw|black/.test(lower) ? "bw" : (/vivid/.test(lower) ? "vivid" : (/warm/.test(lower) ? "warm" : (/cinematic/.test(lower) ? "cinematic" : "none")));
+        const mute = /mute|no audio|silent/.test(lower);
+        const sm = lower.match(/(\d+(?:\.\d+)?)x/);
+        const tm = lower.match(/(\d+(?:\.\d+)?)\s*(?:to|-)\s*(\d+(?:\.\d+)?)/);
+        queueSensitiveAction("edit_video", { segments: tm ? [{ start: Number(tm[1]), end: Number(tm[2]) }] : [], aspect_ratio: aspect, overlay_text: /hook|text/.test(lower) ? "Watch till the end!" : "", text_position: "top", speed: sm ? Number(sm[1]) : 1.0, filter, mute }, { fileId: vid.id });
+        return { reply: `Prepared an edit plan for **${vid.name}**. Tap **Approve** above to render!`, toolsUsed };
+      }
+      if (/youtube|upload|post|title|describe/.test(lower)) {
+        if (!vid) return { reply: "Tap **+** to attach a video first!", toolsUsed };
+        toolsUsed.push("prepare_youtube_upload");
+        queueSensitiveAction("prepare_youtube_upload", { title: vid.name.replace(/\.[^.]+$/, "") + " | Highlights", description: "Edited & uploaded via Muse Private.", tags: ["muse", "shorts", "ai"], privacy_status: "private", made_for_kids: false }, { fileId: vid.id });
+        return { reply: `Prepared **${vid.name}** for YouTube (Private). Tap **Approve** above to upload!`, toolsUsed };
+      }
+      if (hasMedia) return { reply: "Attached! Try **Edit for Shorts (9:16)** or **Upload to YouTube** (add a Gemini API key in Settings for full AI vision).", toolsUsed };
+      if (/subscription|audit/.test(lower)) {
+        toolsUsed.push("audit_subscriptions");
+        const unused = state.mockData.subscriptions.filter(s => s.last_used_days_ago > 30);
+        if (unused.length) { unused.forEach(u => queueSensitiveAction("cancel_subscription", { subscription_name: u.name })); return { reply: `Found unused plans: **${unused.map(u => u.name).join(", ")}**. Tap **Approve** above to cancel.`, toolsUsed }; }
+        return { reply: "All tracked subscriptions look active!", toolsUsed };
+      }
+      return { reply: "Tap **+** to attach a video, then tell me how to edit it or upload it to YouTube!", toolsUsed };
+    }
+
+    async function sendMessage(text) {
+      const att = stagedFile;
+      clearAttachment();
+      const msgObj = { role: "user", content: text || (att ? "Please look at this file." : "") };
+      if (att) msgObj.media = { id: att.id, name: att.name, mimeType: att.mimeType, size: att.size };
+      state.chatHistory.push(msgObj);
+      saveState(); renderChat();
+      const btn = document.getElementById("sendBtn");
+      btn.disabled = true; btn.textContent = att ? "Reading..." : "Thinking...";
+      try {
+        const res = (state.provider === "gemini" && state.apiKey) ? await runGeminiAgent() : runDemoAgent(msgObj.content, Boolean(att));
+        state.chatHistory.push({ role: "assistant", content: res.reply, tools: res.toolsUsed });
+      } catch (err) {
+        state.chatHistory.push({ role: "assistant", isError: true, content: `Gemini error: ${err.message}` });
+      } finally {
+        btn.disabled = false; btn.textContent = "Send";
+        saveState(); renderChat(); renderUI();
+      }
+    }
+
+    function quickPrompt(t) { sendMessage(t); }
+    document.getElementById("chatForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const input = document.getElementById("messageInput");
+      const text = input.value.trim();
+      if (!text && !stagedFile) return;
+      input.value = "";
+      sendMessage(text);
+    });
+
+    function openMenu() { document.getElementById("menuModal").classList.add("show"); }
+    function closeMenu() { document.getElementById("menuModal").classList.remove("show"); }
+    function toggleProviderFields() { document.getElementById("geminiFields").classList.toggle("hidden", document.getElementById("providerSelect").value !== "gemini"); }
+    function openSettings() {
+      document.getElementById("providerSelect").value = state.provider;
+      document.getElementById("geminiModelSelect").value = VALID_MODELS.has(state.geminiModel) ? state.geminiModel : "gemini-3.5-flash-lite";
+      document.getElementById("apiKeyInput").value = state.apiKey || "";
+      document.getElementById("ytClientIdInput").value = state.ytClientId || "";
+      document.getElementById("pinInput").value = state.pin || "";
+      toggleProviderFields();
+      document.getElementById("settingsModal").classList.add("show");
+    }
+    function closeSettings() { document.getElementById("settingsModal").classList.remove("show"); }
+    function saveSettings() {
+      state.provider = document.getElementById("providerSelect").value;
+      state.geminiModel = document.getElementById("geminiModelSelect").value;
+      state.apiKey = document.getElementById("apiKeyInput").value.trim();
+      state.ytClientId = document.getElementById("ytClientIdInput").value.trim();
+      state.pin = document.getElementById("pinInput").value.trim();
+      saveState(); closeSettings(); renderChat(); renderUI();
+    }
+    function lockNow() { if (!state.pin) return; document.getElementById("unlockPinInput").value = ""; document.getElementById("pinError").classList.add("hidden"); document.getElementById("lockScreen").classList.add("show"); }
+    function unlockApp() { if (document.getElementById("unlockPinInput").value === state.pin) document.getElementById("lockScreen").classList.remove("show"); else document.getElementById("pinError").classList.remove("hidden"); }
+    function exportData() {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(state, null, 2)], { type: "application/json" }));
+      a.download = "muse-private-backup.json"; a.click(); URL.revokeObjectURL(a.href);
+    }
+    function importData(e) {
+      const f = e.target.files[0]; if (!f) return;
+      const r = new FileReader();
+      r.onload = () => { try { state = { ...defaultState(), ...JSON.parse(r.result) }; saveState(); renderChat(); renderUI(); closeMenu(); } catch { alert("Invalid backup."); } };
+      r.readAsText(f);
+    }
+    function wipeAllData() {
+      if (!confirm("Erase all local chats and settings?")) return;
+      try { localStorage.removeItem(STORAGE_KEY); } catch {}
+      state = defaultState(); renderChat(); renderUI(); closeMenu();
+    }
+
+    function downloadOneIcon(size, filename) {
+      const c = document.createElement("canvas");
+      c.width = size; c.height = size;
+      const ctx = c.getContext("2d");
+      ctx.fillStyle = "#020617"; ctx.fillRect(0, 0, size, size);
+      const g = ctx.createLinearGradient(0, 0, size, size);
+      g.addColorStop(0, "#10b981"); g.addColorStop(1, "#059669");
+      ctx.fillStyle = g;
+      const p = size * 0.14;
+      ctx.beginPath(); ctx.roundRect(p, p, size - p * 2, size - p * 2, size * 0.22); ctx.fill();
+      ctx.fillStyle = "#ffffff";
+      ctx.font = `800 ${Math.round(size * 0.44)}px system-ui, sans-serif`;
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText("M", size / 2, size / 2 + size * 0.03);
+      const a = document.createElement("a");
+      a.href = c.toDataURL("image/png"); a.download = filename; a.click();
+    }
+    function downloadPwaIcons() {
+      downloadOneIcon(192, "icon-192.png");
+      setTimeout(() => downloadOneIcon(512, "icon-512.png"), 500);
+    }
+
+    if (state.pin) lockNow();
+    renderChat();
+    renderUI();
+  </script>
+</body>
+</html>
